@@ -126,7 +126,7 @@ pub fn install(state: Arc<Mutex<State>>, ctx: egui::Context) {
     };
     *state.lock().unwrap() = State::Downloading { version };
     std::thread::spawn(move || {
-        let r = download_and_swap(&url).and_then(|exe| std::process::Command::new(exe).spawn().map_err(|e| e.to_string()));
+        let r = download_and_swap(&url).and_then(|exe| std::process::Command::new(exe).arg("--after-update").spawn().map_err(|e| e.to_string()));
         *state.lock().unwrap() = match r {
             Ok(_) => State::Restart,
             Err(e) => State::Failed(format!("Update failed: {e}")),

@@ -34,8 +34,21 @@ jobs:
       - name: Build
         run: cargo build --release --locked
 
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          $version = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" installer/windows-manager.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          files: target/release/windows-manager.exe
+          files: |
+            target/release/windows-manager.exe
+            target/installer/WindowManager-Setup.exe
           generate_release_notes: true

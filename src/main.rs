@@ -11,12 +11,12 @@ use std::collections::HashMap;
 use std::ffi::c_void;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use windows::Win32::Foundation::{BOOL, CloseHandle, COLORREF, HWND, LPARAM, LRESULT, RECT, TRUE, WPARAM};
+use windows::Win32::Foundation::{BOOL, CloseHandle, COLORREF, ERROR_ALREADY_EXISTS, GetLastError, HWND, LPARAM, LRESULT, RECT, TRUE, WPARAM};
 use windows::Win32::Graphics::Dwm::{
     DwmGetWindowAttribute, DwmSetWindowAttribute, DWMWA_CLOAK, DWMWA_CLOAKED, DWMWA_USE_IMMERSIVE_DARK_MODE,
 };
 use windows::Win32::System::Threading::{
-    OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    CreateMutexW, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
 };
 use windows::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -1314,6 +1314,38 @@ const MIN_SIZE: [f32; 2] = [600.0, 400.0];
 
 fn main() {
     let background = std::env::args().any(|a| a == BACKGROUND_ARG);
+    let after_update = std::env::args().any(|a| a == "--after-update");
+    // Keep the named mutex open for the lifetime of the process. Windows
+    // removes it automatically even if the app crashes.
+    let _instance = unsafe {
+        let mut attempts = 0;
+        loop {
+            let handle = match CreateMutexW(None, false, w!("Local\\WindowManager-SingleInstance-2026")) {
+                Ok(handle) => handle,
+                Err(_) => return,
+            };
+            if GetLastError() != ERROR_ALREADY_EXISTS {
+                break handle;
+            }
+            let _ = CloseHandle(handle);
+            if after_update && attempts < 100 {
+                attempts += 1;
+                std::thread::sleep(Duration::from_millis(100));
+                continue;
+            }
+            if !background && !after_update {
+                // The first instance may still be creating its window.
+                for _ in 0..50 {
+                    if let Ok(window) = FindWindowW(None, w!("Window Manager")) {
+                        show_main(window.0 as isize);
+                        break;
+                    }
+                    std::thread::sleep(Duration::from_millis(100));
+                }
+            }
+            return;
+        }
+    };
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("Window Manager")

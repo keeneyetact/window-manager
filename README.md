@@ -4,7 +4,7 @@
 
 **Make any window see-through, keep it on top, resize it, or float a live copy of it anywhere on your screen.**
 
-A small, fast tray app for Windows 10 and 11. One file, no installer, no account, no telemetry.
+A small, fast tray app for Windows 10 and 11. Install it for your Windows account or use the portable executable. No account or telemetry.
 
 [**⬇ Download the latest version**](https://github.com/keeneyetact/window-manager/releases/latest/download/windows-manager.exe)
 &nbsp;·&nbsp; [All releases](https://github.com/keeneyetact/window-manager/releases)
@@ -36,7 +36,9 @@ Pick any open window from a searchable list, then:
 
 ### 1. Download
 
-Get **[windows-manager.exe](https://github.com/keeneyetact/window-manager/releases/latest/download/windows-manager.exe)** from the latest release. It's a single program file, so there's nothing to install.
+Download **[WindowManager-Setup.exe](https://github.com/keeneyetact/window-manager/releases/latest/download/WindowManager-Setup.exe)** from the latest release and run it. The installer adds a Start menu shortcut and offers optional desktop and startup shortcuts. No administrator rights are required. Uninstall it from Windows Settings ? Apps.
+
+For portable use, download **[windows-manager.exe](https://github.com/keeneyetact/window-manager/releases/latest/download/windows-manager.exe)** instead.
 
 > **"Windows protected your PC"?** The app isn't code-signed yet, so Microsoft SmartScreen may warn you the first time you run it. Click **More info**, then **Run anyway**. You can always [build it yourself](#build-from-source) from this source code instead.
 
@@ -147,7 +149,7 @@ The update check only contacts `api.github.com` and `github.com`. Nothing else i
 
 ## Start with Windows
 
-To have Window Manager start in the tray every time you sign in, run the install script from a copy of this repository. It builds the app from source, so you'll need [Rust](https://rustup.rs) installed:
+Select **Start Window Manager when I sign in** during installation to start it in the tray. Alternatively, from a copy of this repository, you can use the install script. It builds the app from source, so you'll need [Rust](https://rustup.rs) installed:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File install.ps1
@@ -210,6 +212,14 @@ cargo build --release
 
 The program is written to `target\release\windows-manager.exe`.
 
+To build the installer locally, install [Inno Setup 6](https://jrsoftware.org/isinfo.php), build the release executable as above, and run:
+
+```powershell
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.1.7 installer\windows-manager.iss
+```
+
+The installer is written to `target\installer\WindowManager-Setup.exe`. Use the version from `Cargo.toml` for `AppVersion`.
+
 ### How it's put together
 
 | File | What's in it |
@@ -229,7 +239,7 @@ The program is written to `target\release\windows-manager.exe`.
    git push origin v0.2.0
    ```
 
-GitHub Actions checks that the tag matches `Cargo.toml`, builds the app and publishes `windows-manager.exe` to a new release. Installed copies pick it up on their next update check. The release asset must be named exactly `windows-manager.exe`.
+GitHub Actions checks that the tag matches `Cargo.toml`, builds the app and publishes both `WindowManager-Setup.exe` and `windows-manager.exe` to a new release. Installed copies pick it up on their next update check. The release asset must be named exactly `windows-manager.exe`.
 
 ---
 
